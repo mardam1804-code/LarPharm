@@ -1,0 +1,2284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarePlus Pharmacy, Mini Mart & Mini Dispensary — Offline Commercial App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Prevent iOS Safari auto-zoom on input focus and ensure mobile tap comfort */
+    @media (max-width: 767px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+      button, select, input[type="date"] {
+        min-height: 44px;
+      }
+    }
+
+    /* Hide scrollbars cleanly where appropriate while preserving scrolling */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        padding-bottom: 0 !important;
+      }
+      #receiptPrintArea {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Commercial License / Trial Status Banner -->
+  <div id="licenseBanner" class="bg-slate-900 text-slate-100 px-3 sm:px-6 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 no-print">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <span id="licenseBadge" class="inline-flex items-center px-2 py-0.5 rounded-md font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
+        Trial Mode
+      </span>
+      <span id="licenseSummaryText" class="truncate text-slate-300">
+        Checking commercial license status...
+      </span>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <span id="deviceIdBadge" class="hidden md:inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+        DEV-XXXX-XXXX
+      </span>
+      <button type="button" onclick="openLicenseModal()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-semibold transition">
+        License
+      </button>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="flex-1 flex flex-col min-h-0 pb-20 md:pb-0">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs no-print">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
+        <!-- Brand & Store Identity -->
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold text-base sm:text-lg shadow-xs shrink-0">
+            Rx+
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="headerStoreName" class="text-sm sm:text-lg font-bold text-slate-900 truncate">
+                CarePlus Pharmacy & Mini Mart
+              </h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                Offline Ready
+              </span>
+            </div>
+            <p id="headerStoreSub" class="text-[11px] sm:text-xs text-slate-500 truncate">
+              Pharmacy • Mini Mart • Mini Dispensary • Osogbo, NG
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Status & Shift Info -->
+        <div class="flex items-center gap-1.5 sm:gap-3 text-xs shrink-0">
+          <div class="hidden lg:flex flex-col text-right pr-2 border-r border-slate-200">
+            <span class="font-semibold text-slate-700" id="liveClock">--:--:--</span>
+            <span class="text-slate-500" id="liveDate">Loading date...</span>
+          </div>
+          <button type="button" onclick="switchTab('pos')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold shadow-xs transition">
+            + Sale
+          </button>
+          <button type="button" onclick="switchTab('dispensary')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs transition">
+            + Clinic
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop & Tablet Module Navigation Tabs -->
+      <nav class="hidden md:flex max-w-7xl mx-auto px-2 sm:px-6 items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar border-t border-slate-100 bg-slate-50/70">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition">
+          Dashboard
+        </button>
+        <button data-tab="pos" onclick="switchTab('pos')" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition">
+          Sales & POS
+        </button>
+        <button data-tab="procurement" onclick="switchTab('procurement')" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition">
+          Procurement & Stock
+        </button>
+        <button data-tab="dispensary" onclick="switchTab('dispensary')" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition">
+          Mini Dispensary
+        </button>
+        <button data-tab="reports" onclick="switchTab('reports')" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition">
+          Detailed Reports
+        </button>
+        <button data-tab="ledger" onclick="switchTab('ledger')" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition">
+          Ledger & Settings
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 no-print">
+
+      <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+      <section id="view-dashboard" class="view-section space-y-5">
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-xs font-medium text-slate-500">Today's Total Revenue</p>
+            <p id="kpiTodaySales" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1">₦0.00</p>
+            <p id="kpiTodayTxCount" class="text-[11px] text-teal-700 font-medium mt-1">0 completed sales</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-xs font-medium text-slate-500">Dispensary Visits Today</p>
+            <p id="kpiTodayClinic" class="text-lg sm:text-2xl font-bold text-indigo-700 mt-1">0</p>
+            <p id="kpiClinicRevenue" class="text-[11px] text-slate-500 mt-1">Service fees: ₦0.00</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-xs font-medium text-slate-500">Low Stock Alerts</p>
+            <p id="kpiLowStock" class="text-lg sm:text-2xl font-bold text-amber-600 mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Items at/below reorder level</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-xs font-medium text-slate-500">Expiring Soon (≤ 60d)</p>
+            <p id="kpiExpiringSoon" class="text-lg sm:text-2xl font-bold text-rose-600 mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Pharmacy & Mart batches</p>
+          </div>
+        </div>
+
+        <!-- Quick Actions & Alerts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+          <!-- Stock & Expiry Watchlist -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Priority Stock & Expiry Watchlist</h2>
+              <button type="button" onclick="switchTab('procurement')" class="text-xs font-semibold text-teal-700 hover:underline">
+                Restock Inventory →
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-2.5">Product</th>
+                    <th class="px-4 py-2.5">Dept</th>
+                    <th class="px-4 py-2.5">Stock</th>
+                    <th class="px-4 py-2.5">Expiry</th>
+                    <th class="px-4 py-2.5">Alert</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardAlertsTable" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Recent Activity Feed -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Recent Store Activity</h2>
+              <button type="button" onclick="switchTab('reports')" class="text-xs font-semibold text-teal-700 hover:underline">
+                Full Reports
+              </button>
+            </div>
+            <div id="dashboardActivityList" class="p-4 space-y-3 text-xs flex-1 overflow-y-auto max-h-80"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. SALES & POS VIEW ==================== -->
+      <section id="view-pos" class="view-section hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+          <!-- Product Catalog Column -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="posSearchInput"
+                type="text"
+                oninput="renderPosCatalog()"
+                placeholder="Search drug name, mart item, SKU or barcode..."
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+              />
+              <select
+                id="posDeptFilter"
+                onchange="renderPosCatalog()"
+                class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="ALL">All Departments</option>
+                <option value="Pharmacy">Pharmacy (Rx/OTC)</option>
+                <option value="Mini Mart">Mini Mart</option>
+              </select>
+            </div>
+
+            <div id="posProductGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Active Cart & Checkout Column -->
+          <div id="posCartPanel" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4 lg:sticky lg:top-20">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Point of Sale Cart</h2>
+                <p class="text-xs text-slate-500">Unified Pharmacy & Mini Mart Checkout</p>
+              </div>
+              <button type="button" onclick="clearPosCart()" class="text-xs font-semibold text-rose-600 hover:underline px-2 py-1">
+                Clear Cart
+              </button>
+            </div>
+
+            <div id="posCartItems" class="space-y-2.5 max-h-64 overflow-y-auto"></div>
+
+            <!-- Customer & Payment Details -->
+            <div class="border-t border-slate-100 pt-3 space-y-3 text-xs sm:text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Name (Optional)</label>
+                  <input id="posCustomerName" type="text" placeholder="Walk-in Customer" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Method</label>
+                  <select id="posPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                    <option value="Cash">Cash (₦)</option>
+                    <option value="POS Card">POS Card Terminal</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Mobile Wallet">Mobile Money / OPay</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Discount (₦)</label>
+                  <input id="posDiscountInput" type="number" min="0" value="0" oninput="recalculatePosTotals()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Tendered (₦)</label>
+                  <input id="posTenderedInput" type="number" min="0" placeholder="0" oninput="recalculatePosTotals()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+
+              <div class="bg-slate-50 rounded-xl p-3 space-y-1.5 border border-slate-200">
+                <div class="flex justify-between text-xs text-slate-600">
+                  <span>Subtotal</span>
+                  <span id="posSubtotalText" class="font-semibold">₦0.00</span>
+                </div>
+                <div class="flex justify-between text-sm font-bold text-slate-900">
+                  <span>Net Payable</span>
+                  <span id="posTotalText" class="text-teal-700">₦0.00</span>
+                </div>
+                <div class="flex justify-between text-xs text-slate-600">
+                  <span>Change Due</span>
+                  <span id="posChangeText" class="font-semibold text-emerald-700">₦0.00</span>
+                </div>
+              </div>
+
+              <button type="button" onclick="completePosSale()" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-sm transition">
+                Complete Sale & Print Receipt
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. PROCUREMENT & INVENTORY VIEW ==================== -->
+      <section id="view-procurement" class="view-section hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Receive Stock / Add New Product Form -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Stock Procurement & Batch Intake</h2>
+              <p class="text-xs text-slate-500">Log new supplier deliveries or register new Pharmacy / Mart SKUs</p>
+            </div>
+
+            <form id="procurementForm" onsubmit="handleProcurementSubmit(event)" class="space-y-3 text-xs sm:text-sm">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Select Existing Product (or Add New Below)</label>
+                <select id="procExistingSelect" onchange="populateProcurementFromExisting()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="">+ Register New Product SKU</option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Product / Drug Name *</label>
+                  <input id="procName" type="text" required placeholder="e.g., Amoxicillin 500mg Caps" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Department *</label>
+                  <select id="procDept" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                    <option value="Pharmacy">Pharmacy</option>
+                    <option value="Mini Mart">Mini Mart</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">SKU / Barcode</label>
+                  <input id="procSku" type="text" placeholder="AUTO-SKU" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Category / Dosage Form</label>
+                  <input id="procCategory" type="text" placeholder="Antibiotic / Beverage" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Qty Received *</label>
+                  <input id="procQty" type="number" min="1" required value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Unit Cost (₦) *</label>
+                  <input id="procCost" type="number" min="0" step="0.01" required placeholder="500" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Sell Price (₦) *</label>
+                  <input id="procPrice" type="number" min="0" step="0.01" required placeholder="750" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Batch No. & Expiry Date</label>
+                  <div class="flex gap-1.5">
+                    <input id="procBatch" type="text" placeholder="B-2026" class="w-1/2 px-2.5 py-2 rounded-xl border border-slate-300" />
+                    <input id="procExpiry" type="date" class="w-1/2 px-2.5 py-2 rounded-xl border border-slate-300" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Supplier & Invoice Ref</label>
+                  <input id="procSupplier" type="text" placeholder="Emzor Wholesale / INV-88" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow-xs transition">
+                Record Procurement & Add Stock
+              </button>
+            </form>
+          </div>
+
+          <!-- Inventory Master List -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-slate-900">Master Inventory Ledger</h2>
+              <input id="invSearchInput" type="text" oninput="renderInventoryTable()" placeholder="Filter inventory..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            </div>
+            <div class="overflow-x-auto max-h-[560px]">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 sticky top-0">
+                  <tr>
+                    <th class="px-3.5 py-2.5">Item / SKU</th>
+                    <th class="px-3.5 py-2.5">Dept</th>
+                    <th class="px-3.5 py-2.5">Stock</th>
+                    <th class="px-3.5 py-2.5">Cost / Sell</th>
+                    <th class="px-3.5 py-2.5">Expiry</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. MINI DISPENSARY SERVICE VIEW ==================== -->
+      <section id="view-dispensary" class="view-section hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Clinical Encounter Form -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Mini Dispensary Consultation & Vitals</h2>
+                <p class="text-xs text-slate-500">BP check, RDT malaria/typhoid, wound dressing & Rx dispensing</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Clinical Desk
+              </span>
+            </div>
+
+            <form id="dispensaryForm" onsubmit="handleDispensarySubmit(event)" class="space-y-3 text-xs sm:text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Patient Full Name *</label>
+                  <input id="dispPatientName" type="text" required placeholder="e.g., Adewale Kunle" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Age / Sex</label>
+                  <input id="dispAgeSex" type="text" placeholder="34 / M" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">BP (mmHg)</label>
+                  <input id="dispBp" type="text" placeholder="120/80" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Temp (°C)</label>
+                  <input id="dispTemp" type="text" placeholder="36.8" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pulse (bpm)</label>
+                  <input id="dispPulse" type="text" placeholder="76" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">RBS / RDT</label>
+                  <input id="dispRdt" type="text" placeholder="MP: +ve" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Service Type *</label>
+                  <select id="dispServiceType" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                    <option value="General Consultation & Vitals">General Consultation & Vitals</option>
+                    <option value="Malaria / Typhoid Rapid Test">Malaria / Typhoid Rapid Test</option>
+                    <option value="Blood Pressure & Glucose Check">Blood Pressure & Glucose Check</option>
+                    <option value="Wound Dressing / Injection Admin">Wound Dressing / Injection Admin</option>
+                    <option value="First Aid & Urgent Stabilization">First Aid & Urgent Stabilization</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Service Fee (₦) *</label>
+                  <input id="dispServiceFee" type="number" min="0" value="1500" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Clinical Notes & Diagnosis</label>
+                <textarea id="dispNotes" rows="2" placeholder="Presenting complaints, dosage instructions, follow-up advice..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+              </div>
+
+              <!-- Optional Dispensed Drug Link -->
+              <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3 space-y-2">
+                <label class="block text-xs font-semibold text-indigo-900">Dispense Medication from Pharmacy Stock (Optional)</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <select id="dispDrugSelect" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+                    <option value="">-- No medication dispensed --</option>
+                  </select>
+                  <input id="dispDrugQty" type="number" min="1" value="1" class="w-full sm:w-20 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-xs transition">
+                Save Clinical Record & Deduct Stock
+              </button>
+            </form>
+          </div>
+
+          <!-- Dispensary Encounter Register -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-base font-bold text-slate-900">Dispensary Patient Register</h2>
+              <span id="dispTotalBadge" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">0 Visits</span>
+            </div>
+            <div id="dispensaryRecordsList" class="divide-y divide-slate-100 max-h-[580px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. DETAILED REPORTS VIEW ==================== -->
+      <section id="view-reports" class="view-section hidden space-y-5">
+        <!-- Filter & Export Control Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Detailed Business & Clinical Reports</h2>
+              <p class="text-xs text-slate-500">Filter by date range and department, export CSV spreadsheets, or print executive reports</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportActiveReportCsv()" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-xs transition">
+                Export Active CSV
+              </button>
+              <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-xs transition">
+                Print / Save PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Report Module</label>
+              <select id="reportModuleSelect" onchange="renderDetailedReports()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                <option value="sales">1. Sales & Revenue Report</option>
+                <option value="procurement">2. Procurement & Supplier Spend</option>
+                <option value="inventory">3. Inventory Valuation & Expiry Risk</option>
+                <option value="dispensary">4. Mini Dispensary Clinical Report</option>
+                <option value="profitability">5. Profitability & Cashflow Summary</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Quick Period</label>
+              <select id="reportPeriodPreset" onchange="applyReportPreset()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="all">All Recorded Dates</option>
+                <option value="today">Today</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+                <option value="month">This Calendar Month</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">From Date</label>
+              <input id="reportStartDate" type="date" onchange="renderDetailedReports()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">To Date</label>
+              <input id="reportEndDate" type="date" onchange="renderDetailedReports()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Department Filter</label>
+              <select id="reportDeptFilter" onchange="renderDetailedReports()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="ALL">All Departments</option>
+                <option value="Pharmacy">Pharmacy Only</option>
+                <option value="Mini Mart">Mini Mart Only</option>
+                <option value="Mini Dispensary">Mini Dispensary Only</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Executive Report KPI Strip -->
+        <div id="reportKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+        <!-- Dynamic Report Content Table / Breakdown -->
+        <div id="reportBodyContainer" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"></div>
+      </section>
+
+      <!-- ==================== 6. LEDGER, BACKUP & SETTINGS VIEW ==================== -->
+      <section id="view-ledger" class="view-section hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Store Profile Settings -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
+            <h2 class="text-base font-bold text-slate-900">Store Profile & Receipt Header</h2>
+            <form onsubmit="saveStoreSettings(event)" class="space-y-3 text-xs sm:text-sm">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Business Name</label>
+                <input id="setStoreName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tagline / Services</label>
+                <input id="setStoreTagline" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+                  <input id="setStorePhone" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Store Address</label>
+                  <input id="setStoreAddress" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm transition">
+                Save Store Settings
+              </button>
+            </form>
+          </div>
+
+          <!-- Offline Data Backup, Restore & Commercial License Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
+            <h2 class="text-base font-bold text-slate-900">Offline Data Backup & Commercial License</h2>
+            <p class="text-xs text-slate-600">
+              All records are stored locally in your browser's offline storage. Export periodic JSON backups to safeguard your pharmacy, mini mart, and dispensary records.
+            </p>
+            <div class="flex flex-wrap gap-2.5">
+              <button type="button" onclick="exportFullBackupJson()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                Download Full JSON Backup
+              </button>
+              <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer border border-slate-300 transition flex items-center">
+                Restore JSON Backup
+                <input type="file" accept=".json" onchange="importFullBackupJson(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="openLicenseModal()" class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold border border-teal-200 transition">
+                Manage Commercial License
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500">Need a clean slate or demo reset?</span>
+              <button type="button" onclick="resetDemoData()" class="text-rose-600 font-semibold hover:underline">
+                Reset Demo Data
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Floating POS Cart Jump Bar (Shown on phones when in POS tab and cart has items) -->
+  <div id="mobilePosFloatingBar" class="hidden md:hidden fixed bottom-16 left-3 right-3 z-30 no-print">
+    <button type="button" onclick="scrollToPosCart()" class="w-full py-3 px-4 rounded-2xl bg-teal-800 text-white shadow-xl border border-teal-600 flex items-center justify-between text-xs font-bold">
+      <span id="mobileCartCountBadge">Cart: 0 item(s)</span>
+      <span id="mobileCartTotalBadge">Checkout ₦0.00 ↓</span>
+    </button>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (Thumb-Friendly One-Handed Access) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-lg grid grid-cols-6 text-[10px] font-semibold no-print">
+    <button type="button" data-mobile-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-tab-btn py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-600">
+      <span class="text-sm leading-none">🏠</span>
+      <span>Home</span>
+    </button>
+    <button type="button" data-mobile-tab="pos" onclick="switchTab('pos')" class="mobile-tab-btn py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-600">
+      <span class="text-sm leading-none">🛒</span>
+      <span>POS</span>
+    </button>
+    <button type="button" data-mobile-tab="procurement" onclick="switchTab('procurement')" class="mobile-tab-btn py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-600">
+      <span class="text-sm leading-none">📦</span>
+      <span>Stock</span>
+    </button>
+    <button type="button" data-mobile-tab="dispensary" onclick="switchTab('dispensary')" class="mobile-tab-btn py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-600">
+      <span class="text-sm leading-none">🩺</span>
+      <span>Clinic</span>
+    </button>
+    <button type="button" data-mobile-tab="reports" onclick="switchTab('reports')" class="mobile-tab-btn py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-600">
+      <span class="text-sm leading-none">📊</span>
+      <span>Reports</span>
+    </button>
+    <button type="button" data-mobile-tab="ledger" onclick="switchTab('ledger')" class="mobile-tab-btn py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-600">
+      <span class="text-sm leading-none">⚙️</span>
+      <span>More</span>
+    </button>
+  </nav>
+
+  <!-- Printable Receipt Area -->
+  <div id="receiptPrintArea" class="hidden p-4 max-w-xs mx-auto font-mono text-xs text-black"></div>
+
+  <!-- Commercial License Activation & Trial Gate Modal -->
+  <div id="licenseModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="bg-slate-900 text-white px-4 sm:px-5 py-4 flex items-center justify-between">
+        <div>
+          <span id="licModalTag" class="text-[11px] uppercase tracking-wider font-bold text-teal-400">Commercial Software License</span>
+          <h3 class="text-base sm:text-lg font-bold">Activation & Trial Management</h3>
+        </div>
+        <button id="licModalCloseBtn" type="button" onclick="closeLicenseModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 text-xs sm:text-sm">
+        <div id="licModalStatusBox" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1"></div>
+
+        <!-- Device Hardware / Browser Fingerprint ID -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Installation Device ID (Send to Vendor)</p>
+            <p id="licModalDeviceId" class="font-mono text-sm font-bold text-slate-900 select-all">DEV-0000-0000</p>
+          </div>
+          <button type="button" onclick="copyDeviceId()" class="px-3 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition">
+            Copy ID
+          </button>
+        </div>
+
+        <form onsubmit="handleLicenseActivation(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Registered Store Code / Name</label>
+            <input id="licInputStoreCode" type="text" required placeholder="e.g., CAREPLUS" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase font-mono" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">License Tier</label>
+              <select id="licInputPlan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="STANDARD">STANDARD</option>
+                <option value="PRO" selected>PRO</option>
+                <option value="ENTERPRISE">ENTERPRISE</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">License Expiry Date</label>
+              <input id="licInputExpiry" type="date" required value="2027-12-31" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Commercial Activation Key</label>
+            <input
+              id="licInputKey"
+              type="text"
+              required
+              placeholder="PM-XXXX-PRO27-XXXX-XXXX-XXXX"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono uppercase text-xs sm:text-sm"
+            />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow-xs transition">
+            Verify & Activate Commercial License
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Notification -->
+  <div id="toastBanner" class="hidden fixed bottom-20 md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-lg border border-slate-700 text-center sm:text-left no-print"></div>
+
+  <script>
+    // =========================================================================
+    // 1. COMMERCIAL LICENSING & 30-DAY TRIAL ENGINE (SEPARATE FROM KEYGEN)
+    // =========================================================================
+    const STORAGE_KEY = 'PHARMAMART_OFFLINE_DB_V2';
+    const LICENSE_STORAGE_KEY = 'PHARMAMART_COMMERCIAL_LIC_V1';
+    const TRIAL_DAYS = 30;
+    const LICENSE_SECRET_SALT = 'PHARMAMART_NG_COMM_SALT_2026_V1';
+
+    function getOrCreateDeviceId() {
+      let existing = localStorage.getItem('PHARMAMART_DEVICE_ID_V1');
+      if (existing) return existing;
+      const navSignature = [
+        navigator.userAgent || '',
+        navigator.language || '',
+        screen.width + 'x' + screen.height,
+        Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+      ].join('|');
+      let hash = 2166136261;
+      for (let i = 0; i < navSignature.length; i++) {
+        hash ^= navSignature.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const randPart = Math.floor(1000 + Math.random() * 9000);
+      const hexPart = (hash >>> 0).toString(16).toUpperCase().padStart(8, '0').slice(0, 4);
+      existing = `DEV-${hexPart}-${randPart}`;
+      localStorage.setItem('PHARMAMART_DEVICE_ID_V1', existing);
+      return existing;
+    }
+
+    function normalizeStoreCode(rawStoreName) {
+      const cleaned = String(rawStoreName || '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '');
+      return (cleaned.slice(0, 8) || 'STORE01').padEnd(4, 'X');
+    }
+
+    function computeLicenseSignature(storeCode, deviceId, planTier, expiryDate) {
+      const payload = `${normalizeStoreCode(storeCode)}|${String(deviceId || '').trim().toUpperCase()}|${String(planTier || '').trim().toUpperCase()}|${String(expiryDate || '').trim()}|${LICENSE_SECRET_SALT}`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < payload.length; i++) {
+        const ch = payload.charCodeAt(i);
+        h1 ^= ch;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (ch + ((i * 31) & 0xff));
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      h1 = (h1 ^ (h1 >>> 16)) >>> 0;
+      h2 = (h2 ^ (h2 >>> 13)) >>> 0;
+      const combined = (BigInt(h1) << 32n) | BigInt(h2);
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      let rem = combined;
+      for (let i = 0; i < 12; i++) {
+        out += chars[Number(rem % BigInt(chars.length))];
+        rem = rem / BigInt(chars.length);
+      }
+      return out;
+    }
+
+    function formatExpectedLicenseKey(storeCode, planTier, expiryDate, sig) {
+      const store4 = normalizeStoreCode(storeCode).slice(0, 4);
+      const tier3 = String(planTier || 'STD').toUpperCase().slice(0, 3);
+      const yy = String(expiryDate || '2027-12-31').slice(2, 4);
+      return `PM-${store4}-${tier3}${yy}-${sig.slice(0, 4)}-${sig.slice(4, 8)}-${sig.slice(8, 12)}`;
+    }
+
+    function getLicenseState() {
+      const deviceId = getOrCreateDeviceId();
+      let licRecord = null;
+      try {
+        licRecord = JSON.parse(localStorage.getItem(LICENSE_STORAGE_KEY) || 'null');
+      } catch (_) {
+        licRecord = null;
+      }
+
+      const now = Date.now();
+      if (!licRecord || !licRecord.trialStartedAt) {
+        licRecord = {
+          trialStartedAt: now,
+          lastSeenAt: now,
+          activated: false
+        };
+        localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(licRecord));
+      }
+
+      // Clock rollback guard
+      if (licRecord.lastSeenAt && now + 3600000 < licRecord.lastSeenAt) {
+        return {
+          status: 'CLOCK_TAMPER',
+          locked: true,
+          deviceId,
+          daysLeft: 0,
+          message: 'System clock rollback detected. Restore accurate date/time or enter a commercial license key.'
+        };
+      }
+      licRecord.lastSeenAt = Math.max(now, licRecord.lastSeenAt || now);
+      localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(licRecord));
+
+      if (licRecord.activated && licRecord.key && licRecord.storeCode && licRecord.planTier && licRecord.expiryDate) {
+        const expectedSig = computeLicenseSignature(licRecord.storeCode, deviceId, licRecord.planTier, licRecord.expiryDate);
+        const expectedKey = formatExpectedLicenseKey(licRecord.storeCode, licRecord.planTier, licRecord.expiryDate, expectedSig);
+        const expTime = new Date(licRecord.expiryDate + 'T23:59:59').getTime();
+        if (licRecord.key === expectedKey && now <= expTime) {
+          const daysLeft = Math.max(1, Math.ceil((expTime - now) / 86400000));
+          return {
+            status: 'LICENSED',
+            locked: false,
+            deviceId,
+            daysLeft,
+            planTier: licRecord.planTier,
+            expiryDate: licRecord.expiryDate,
+            storeCode: licRecord.storeCode,
+            message: `Licensed (${licRecord.planTier}) • Valid until ${licRecord.expiryDate} (${daysLeft}d left)`
+          };
+        }
+      }
+
+      const elapsedDays = (now - licRecord.trialStartedAt) / 86400000;
+      const daysLeft = Math.max(0, Math.ceil(TRIAL_DAYS - elapsedDays));
+      if (daysLeft > 0) {
+        return {
+          status: 'TRIAL',
+          locked: false,
+          deviceId,
+          daysLeft,
+          message: `30-Day Commercial Trial: ${daysLeft} day(s) remaining`
+        };
+      }
+
+      return {
+        status: 'EXPIRED',
+        locked: true,
+        deviceId,
+        daysLeft: 0,
+        message: '30-Day Trial Period Expired. Enter a commercial license key to unlock.'
+      };
+    }
+
+    function updateLicenseUI() {
+      const state = getLicenseState();
+      const badge = document.getElementById('licenseBadge');
+      const summary = document.getElementById('licenseSummaryText');
+      const devBadge = document.getElementById('deviceIdBadge');
+      const modalDev = document.getElementById('licModalDeviceId');
+      const statusBox = document.getElementById('licModalStatusBox');
+      const closeBtn = document.getElementById('licModalCloseBtn');
+
+      if (devBadge) devBadge.textContent = state.deviceId;
+      if (modalDev) modalDev.textContent = state.deviceId;
+      if (summary) summary.textContent = state.message;
+
+      if (state.status === 'LICENSED') {
+        badge.textContent = `PRO LICENSED`;
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0';
+        statusBox.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1';
+        statusBox.innerHTML = `<p class="font-bold">Commercial License Active (${state.planTier})</p><p class="text-xs">Bound to Device <strong>${state.deviceId}</strong> • Store Code: <strong>${state.storeCode}</strong> • Expires: <strong>${state.expiryDate}</strong></p>`;
+      } else if (state.status === 'TRIAL') {
+        badge.textContent = `TRIAL (${state.daysLeft}d left)`;
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0';
+        statusBox.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1';
+        statusBox.innerHTML = `<p class="font-bold">Evaluation Trial Active — ${state.daysLeft} Day(s) Remaining</p><p class="text-xs">All Pharmacy, Mini Mart, Dispensary & Reporting modules are unlocked during your 30-day trial.</p>`;
+      } else {
+        badge.textContent = 'LOCKED / EXPIRED';
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0';
+        statusBox.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1';
+        statusBox.innerHTML = `<p class="font-bold">Activation Required</p><p class="text-xs">${state.message}</p>`;
+      }
+
+      if (state.locked) {
+        closeBtn.classList.add('hidden');
+        document.getElementById('licenseModal').classList.remove('hidden');
+      } else {
+        closeBtn.classList.remove('hidden');
+      }
+    }
+
+    function openLicenseModal() {
+      const storeInput = document.getElementById('licInputStoreCode');
+      if (storeInput && !storeInput.value && appData?.settings?.storeName) {
+        storeInput.value = normalizeStoreCode(appData.settings.storeName).slice(0, 4);
+      }
+      updateLicenseUI();
+      document.getElementById('licenseModal').classList.remove('hidden');
+    }
+
+    function closeLicenseModal() {
+      const state = getLicenseState();
+      if (state.locked) {
+        showToast('Please activate a valid commercial license key to continue.');
+        return;
+      }
+      document.getElementById('licenseModal').classList.add('hidden');
+    }
+
+    function handleLicenseActivation(event) {
+      event.preventDefault();
+      const deviceId = getOrCreateDeviceId();
+      const storeCode = normalizeStoreCode(document.getElementById('licInputStoreCode').value).slice(0, 4);
+      const planTier = document.getElementById('licInputPlan').value.trim().toUpperCase();
+      const expiryDate = document.getElementById('licInputExpiry').value.trim();
+      const enteredKey = document.getElementById('licInputKey').value.trim().toUpperCase();
+
+      const expectedSig = computeLicenseSignature(storeCode, deviceId, planTier, expiryDate);
+      const expectedKey = formatExpectedLicenseKey(storeCode, planTier, expiryDate, expectedSig);
+      const expTime = new Date(expiryDate + 'T23:59:59').getTime();
+
+      if (enteredKey !== expectedKey) {
+        showToast('Invalid activation key for this Device ID, Store Code, Tier, or Expiry Date.');
+        return;
+      }
+      if (isNaN(expTime) || Date.now() > expTime) {
+        showToast('This license key has already expired.');
+        return;
+      }
+
+      const existing = JSON.parse(localStorage.getItem(LICENSE_STORAGE_KEY) || '{}');
+      existing.activated = true;
+      existing.key = enteredKey;
+      existing.storeCode = storeCode;
+      existing.planTier = planTier;
+      existing.expiryDate = expiryDate;
+      existing.lastSeenAt = Date.now();
+      localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(existing));
+
+      updateLicenseUI();
+      document.getElementById('licenseModal').classList.add('hidden');
+      showToast(`Commercial ${planTier} License activated successfully!`);
+    }
+
+    function copyDeviceId() {
+      const idText = getOrCreateDeviceId();
+      const tempInput = document.createElement('input');
+      tempInput.value = idText;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('Device ID copied: ' + idText);
+      } catch (_) {
+        showToast('Device ID: ' + idText);
+      }
+      tempInput.remove();
+    }
+
+    // =========================================================================
+    // 2. OFFLINE DATABASE STATE & SEED DATA
+    // =========================================================================
+    function getTodayIso() {
+      const now = new Date();
+      return now.toISOString().slice(0, 10);
+    }
+
+    function addDaysIso(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function buildInitialSeedData() {
+      const today = getTodayIso();
+      return {
+        settings: {
+          storeName: 'CarePlus Pharmacy & Mini Mart',
+          tagline: 'Pharmacy • Mini Mart • Mini Dispensary • Osogbo, NG',
+          phone: '+234 803 555 0192',
+          address: '14 Station Road, Osogbo, Osun State'
+        },
+        products: [
+          {
+            id: 'PRD-1001',
+            sku: 'RX-AMX500',
+            name: 'Amoxicillin 500mg Capsules (x10)',
+            dept: 'Pharmacy',
+            category: 'Antibiotic',
+            stock: 42,
+            reorderLevel: 15,
+            costPrice: 850,
+            sellPrice: 1200,
+            batch: 'EMZ-402',
+            expiry: addDaysIso(240)
+          },
+          {
+            id: 'PRD-1002',
+            sku: 'RX-ACT80',
+            name: 'Artemether/Lumefantrine 80/480mg',
+            dept: 'Pharmacy',
+            category: 'Antimalarial',
+            stock: 11,
+            reorderLevel: 15,
+            costPrice: 1450,
+            sellPrice: 2100,
+            batch: 'LON-118',
+            expiry: addDaysIso(42)
+          },
+          {
+            id: 'PRD-1003',
+            sku: 'RX-PCM500',
+            name: 'Paracetamol 500mg Tablets (Card)',
+            dept: 'Pharmacy',
+            category: 'Analgesic',
+            stock: 95,
+            reorderLevel: 25,
+            costPrice: 150,
+            sellPrice: 250,
+            batch: 'MNB-901',
+            expiry: addDaysIso(410)
+          },
+          {
+            id: 'PRD-1004',
+            sku: 'RX-VITC100',
+            name: 'Vitamin C 100mg Syrup 100ml',
+            dept: 'Pharmacy',
+            category: 'Supplement',
+            stock: 8,
+            reorderLevel: 12,
+            costPrice: 600,
+            sellPrice: 900,
+            batch: 'FID-221',
+            expiry: addDaysIso(28)
+          },
+          {
+            id: 'PRD-2001',
+            sku: 'MM-WTR75',
+            name: 'Eva Bottled Table Water 75cl',
+            dept: 'Mini Mart',
+            category: 'Beverages',
+            stock: 68,
+            reorderLevel: 24,
+            costPrice: 180,
+            sellPrice: 250,
+            batch: 'NBC-75',
+            expiry: addDaysIso(300)
+          },
+          {
+            id: 'PRD-2002',
+            sku: 'MM-MLK400',
+            name: 'Peak Full Cream Milk Tin 400g',
+            dept: 'Mini Mart',
+            category: 'Groceries',
+            stock: 19,
+            reorderLevel: 10,
+            costPrice: 2650,
+            sellPrice: 3200,
+            batch: 'WAM-55',
+            expiry: addDaysIso(190)
+          },
+          {
+            id: 'PRD-2003',
+            sku: 'MM-JCE1L',
+            name: 'Chivita 100% Orange Juice 1L',
+            dept: 'Mini Mart',
+            category: 'Beverages',
+            stock: 9,
+            reorderLevel: 12,
+            costPrice: 1250,
+            sellPrice: 1600,
+            batch: 'CHI-84',
+            expiry: addDaysIso(52)
+          }
+        ],
+        sales: [
+          {
+            id: 'INV-9001',
+            date: today,
+            timestamp: new Date().toISOString(),
+            customer: 'Walk-in Customer',
+            paymentMethod: 'POS Card',
+            subtotal: 3300,
+            discount: 0,
+            total: 3300,
+            cogs: 2300,
+            items: [
+              { productId: 'PRD-1002', name: 'Artemether/Lumefantrine 80/480mg', dept: 'Pharmacy', qty: 1, costPrice: 1450, sellPrice: 2100 },
+              { productId: 'PRD-1001', name: 'Amoxicillin 500mg Capsules (x10)', dept: 'Pharmacy', qty: 1, costPrice: 850, sellPrice: 1200 }
+            ]
+          },
+          {
+            id: 'INV-9002',
+            date: today,
+            timestamp: new Date().toISOString(),
+            customer: 'Mrs. Balogun',
+            paymentMethod: 'Cash',
+            subtotal: 3700,
+            discount: 0,
+            total: 3700,
+            cogs: 3010,
+            items: [
+              { productId: 'PRD-2002', name: 'Peak Full Cream Milk Tin 400g', dept: 'Mini Mart', qty: 1, costPrice: 2650, sellPrice: 3200 },
+              { productId: 'PRD-2001', name: 'Eva Bottled Table Water 75cl', dept: 'Mini Mart', qty: 2, costPrice: 180, sellPrice: 250 }
+            ]
+          }
+        ],
+        procurements: [
+          {
+            id: 'PO-5001',
+            date: today,
+            supplier: 'Emzor Pharma Distributors',
+            invoiceRef: 'INV-EMZ-771',
+            productId: 'PRD-1001',
+            productName: 'Amoxicillin 500mg Capsules (x10)',
+            dept: 'Pharmacy',
+            qty: 30,
+            unitCost: 850,
+            totalCost: 25500,
+            batch: 'EMZ-402',
+            expiry: addDaysIso(240)
+          },
+          {
+            id: 'PO-5002',
+            date: today,
+            supplier: 'Osogbo FMCG Wholesale Hub',
+            invoiceRef: 'INV-FMCG-19',
+            productId: 'PRD-2002',
+            productName: 'Peak Full Cream Milk Tin 400g',
+            dept: 'Mini Mart',
+            qty: 20,
+            unitCost: 2650,
+            totalCost: 53000,
+            batch: 'WAM-55',
+            expiry: addDaysIso(190)
+          }
+        ],
+        dispensaryRecords: [
+          {
+            id: 'CLN-3001',
+            date: today,
+            timestamp: new Date().toISOString(),
+            patientName: 'Adewale Kunle',
+            ageSex: '34 / M',
+            bp: '124/82',
+            temp: '37.9',
+            pulse: '84',
+            rdt: 'MP: +ve',
+            serviceType: 'Malaria / Typhoid Rapid Test',
+            serviceFee: 2000,
+            dispensedProductId: 'PRD-1002',
+            dispensedProductName: 'Artemether/Lumefantrine 80/480mg',
+            dispensedQty: 1,
+            dispensedDrugRevenue: 2100,
+            dispensedDrugCost: 1450,
+            notes: 'Completed RDT malaria screening; commenced ACT regimen with hydration advice.'
+          }
+        ]
+      };
+    }
+
+    let appData = loadDatabase();
+    let posCart = [];
+    let activeTab = 'dashboard';
+    let lastGeneratedReportRows = [];
+    let lastGeneratedReportHeaders = [];
+
+    function loadDatabase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.products)) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.error('Database load error:', err);
+      }
+      const seeded = buildInitialSeedData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+
+    function saveDatabase() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        showToast('Storage quota warning: please download a JSON backup.');
+      }
+    }
+
+    function formatNaira(amount) {
+      const num = Number(amount || 0);
+      return '₦' + num.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toastBanner');
+      if (!banner) return;
+      banner.textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & LIVE HEADER CLOCK
+    // =========================================================================
+    function switchTab(tabName) {
+      const lic = getLicenseState();
+      if (lic.locked) {
+        updateLicenseUI();
+        return;
+      }
+
+      activeTab = tabName;
+      document.querySelectorAll('.view-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `view-${tabName}`);
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-tab') === tabName;
+        btn.className = isCurrent
+          ? 'tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-teal-700 text-teal-800 bg-white whitespace-nowrap transition'
+          : 'tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition';
+      });
+
+      document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-mobile-tab') === tabName;
+        btn.className = isCurrent
+          ? 'mobile-tab-btn py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-teal-700 bg-teal-50/70 font-bold border-t-2 border-teal-700'
+          : 'mobile-tab-btn py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-600';
+      });
+
+      updateMobilePosFloatingBar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      refreshActiveView();
+    }
+
+    function updateMobilePosFloatingBar() {
+      const bar = document.getElementById('mobilePosFloatingBar');
+      const countEl = document.getElementById('mobileCartCountBadge');
+      const totalEl = document.getElementById('mobileCartTotalBadge');
+      if (!bar) return;
+
+      const totalQty = posCart.reduce((acc, i) => acc + Number(i.qty || 0), 0);
+      if (activeTab !== 'pos' || totalQty === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      const subtotal = posCart.reduce((acc, i) => acc + i.qty * i.sellPrice, 0);
+      const discount = Math.max(0, Number(document.getElementById('posDiscountInput')?.value || 0));
+      const total = Math.max(0, subtotal - discount);
+
+      if (countEl) countEl.textContent = `Cart: ${totalQty} item(s)`;
+      if (totalEl) totalEl.textContent = `Checkout ${formatNaira(total)} ↓`;
+      bar.classList.remove('hidden');
+    }
+
+    function scrollToPosCart() {
+      const panel = document.getElementById('posCartPanel');
+      if (panel) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function refreshActiveView() {
+      applyHeaderSettings();
+      if (activeTab === 'dashboard') renderDashboard();
+      if (activeTab === 'pos') {
+        renderPosCatalog();
+        renderPosCart();
+      }
+      if (activeTab === 'procurement') {
+        populateProcurementDropdown();
+        renderInventoryTable();
+      }
+      if (activeTab === 'dispensary') {
+        populateDispensaryDrugSelect();
+        renderDispensaryRecords();
+      }
+      if (activeTab === 'reports') {
+        renderDetailedReports();
+      }
+      if (activeTab === 'ledger') {
+        loadSettingsIntoForm();
+      }
+    }
+
+    function applyHeaderSettings() {
+      const s = appData.settings || {};
+      const nameEl = document.getElementById('headerStoreName');
+      const subEl = document.getElementById('headerStoreSub');
+      if (nameEl) nameEl.textContent = s.storeName || 'CarePlus Pharmacy & Mini Mart';
+      if (subEl) subEl.textContent = s.tagline || 'Pharmacy • Mini Mart • Mini Dispensary';
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const clockEl = document.getElementById('liveClock');
+      const dateEl = document.getElementById('liveDate');
+      if (clockEl) clockEl.textContent = now.toLocaleTimeString('en-NG', { hour12: true });
+      if (dateEl) dateEl.textContent = now.toLocaleDateString('en-NG', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    // =========================================================================
+    // 4. DASHBOARD VIEW RENDERER
+    // =========================================================================
+    function renderDashboard() {
+      const today = getTodayIso();
+      const todaysSales = appData.sales.filter((s) => s.date === today);
+      const todaysClinic = appData.dispensaryRecords.filter((c) => c.date === today);
+
+      const posSalesRev = todaysSales.reduce((acc, s) => acc + Number(s.total || 0), 0);
+      const clinicFeeRev = todaysClinic.reduce((acc, c) => acc + Number(c.serviceFee || 0), 0);
+      const clinicDrugRev = todaysClinic.reduce((acc, c) => acc + Number(c.dispensedDrugRevenue || 0), 0);
+      const totalTodayRevenue = posSalesRev + clinicFeeRev + clinicDrugRev;
+
+      document.getElementById('kpiTodaySales').textContent = formatNaira(totalTodayRevenue);
+      document.getElementById('kpiTodayTxCount').textContent = `${todaysSales.length} POS sale(s) + ${todaysClinic.length} clinic visit(s)`;
+      document.getElementById('kpiTodayClinic').textContent = String(todaysClinic.length);
+      document.getElementById('kpiClinicRevenue').textContent = `Service fees: ${formatNaira(clinicFeeRev)}`;
+
+      const nowMs = Date.now();
+      const sixtyDaysMs = 60 * 86400000;
+
+      const lowStockItems = appData.products.filter((p) => Number(p.stock) <= Number(p.reorderLevel || 10));
+      const expiringItems = appData.products.filter((p) => {
+        if (!p.expiry) return false;
+        const expMs = new Date(p.expiry).getTime();
+        return !isNaN(expMs) && expMs - nowMs <= sixtyDaysMs;
+      });
+
+      document.getElementById('kpiLowStock').textContent = String(lowStockItems.length);
+      document.getElementById('kpiExpiringSoon').textContent = String(expiringItems.length);
+
+      // Watchlist Table
+      const alertMap = new Map();
+      lowStockItems.forEach((p) => alertMap.set(p.id, { product: p, reasons: ['Low Stock'] }));
+      expiringItems.forEach((p) => {
+        const expMs = new Date(p.expiry).getTime();
+        const label = expMs < nowMs ? 'Expired' : 'Expiring ≤60d';
+        if (alertMap.has(p.id)) {
+          alertMap.get(p.id).reasons.push(label);
+        } else {
+          alertMap.set(p.id, { product: p, reasons: [label] });
+        }
+      });
+
+      const watchlistBody = document.getElementById('dashboardAlertsTable');
+      const alertEntries = Array.from(alertMap.values());
+      if (alertEntries.length === 0) {
+        watchlistBody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">All inventory levels and expiry dates are healthy.</td></tr>`;
+      } else {
+        watchlistBody.innerHTML = alertEntries.map(({ product, reasons }) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-semibold text-slate-800">${escapeHtml(product.name)}</td>
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${product.dept === 'Pharmacy' ? 'bg-teal-50 text-teal-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(product.dept)}</span></td>
+            <td class="px-4 py-2.5 font-bold ${product.stock <= product.reorderLevel ? 'text-amber-700' : 'text-slate-700'}">${product.stock}</td>
+            <td class="px-4 py-2.5 text-slate-600">${escapeHtml(product.expiry || 'N/A')}</td>
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(reasons.join(' + '))}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      // Recent Store Activity Feed
+      const activityFeed = [];
+      appData.sales.slice(-5).forEach((s) => {
+        activityFeed.push({
+          title: `POS Sale #${s.id} (${s.paymentMethod})`,
+          sub: `${s.customer} • ${s.items.length} item(s)`,
+          amount: formatNaira(s.total),
+          color: 'text-teal-700',
+          date: s.date
+        });
+      });
+      appData.dispensaryRecords.slice(-5).forEach((c) => {
+        activityFeed.push({
+          title: `Clinic: ${c.patientName}`,
+          sub: `${c.serviceType}`,
+          amount: formatNaira(Number(c.serviceFee || 0) + Number(c.dispensedDrugRevenue || 0)),
+          color: 'text-indigo-700',
+          date: c.date
+        });
+      });
+      appData.procurements.slice(-4).forEach((p) => {
+        activityFeed.push({
+          title: `Restock: ${p.productName}`,
+          sub: `+${p.qty} units from ${p.supplier}`,
+          amount: `-${formatNaira(p.totalCost)}`,
+          color: 'text-slate-700',
+          date: p.date
+        });
+      });
+
+      const listEl = document.getElementById('dashboardActivityList');
+      if (activityFeed.length === 0) {
+        listEl.innerHTML = `<p class="text-slate-400 text-center py-6">No recent activity recorded yet.</p>`;
+      } else {
+        listEl.innerHTML = activityFeed.slice().reverse().slice(0, 8).map((act) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-800 truncate">${escapeHtml(act.title)}</p>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(act.sub)} • ${escapeHtml(act.date)}</p>
+            </div>
+            <span class="font-bold whitespace-nowrap ${act.color}">${escapeHtml(act.amount)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 5. SALES & POS MODULE
+    // =========================================================================
+    function renderPosCatalog() {
+      const query = (document.getElementById('posSearchInput')?.value || '').trim().toLowerCase();
+      const dept = document.getElementById('posDeptFilter')?.value || 'ALL';
+      const grid = document.getElementById('posProductGrid');
+
+      const filtered = appData.products.filter((p) => {
+        const matchesDept = dept === 'ALL' || p.dept === dept;
+        const matchesQuery = !query ||
+          p.name.toLowerCase().includes(query) ||
+          (p.sku || '').toLowerCase().includes(query) ||
+          (p.category || '').toLowerCase().includes(query);
+        return matchesDept && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs sm:text-sm text-slate-400">No matching products found in catalog.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((p) => {
+        const outOfStock = Number(p.stock) <= 0;
+        return `
+          <button
+            type="button"
+            ${outOfStock ? 'disabled' : `onclick="addToPosCart('${p.id}')"`}
+            class="text-left p-3.5 rounded-xl border transition flex flex-col justify-between gap-2 ${
+              outOfStock
+                ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
+                : 'bg-white border-slate-200 hover:border-teal-600 hover:shadow-xs active:scale-[0.99]'
+            }"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                  p.dept === 'Pharmacy' ? 'bg-teal-50 text-teal-700' : 'bg-amber-50 text-amber-700'
+                }">${escapeHtml(p.dept)}</span>
+                <span class="text-[11px] font-mono text-slate-400">${escapeHtml(p.sku)}</span>
+              </div>
+              <p class="font-bold text-slate-900 text-xs sm:text-sm mt-1.5 line-clamp-2">${escapeHtml(p.name)}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <span class="font-bold text-teal-700">${formatNaira(p.sellPrice)}</span>
+              <span class="${p.stock <= p.reorderLevel ? 'text-rose-600 font-semibold' : 'text-slate-500'}">
+                ${outOfStock ? 'Out of stock' : `${p.stock} left`}
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function addToPosCart(productId) {
+      const product = appData.products.find((p) => p.id === productId);
+      if (!product || product.stock <= 0) {
+        showToast('Item is currently out of stock.');
+        return;
+      }
+
+      const existing = posCart.find((item) => item.productId === productId);
+      if (existing) {
+        if (existing.qty + 1 > product.stock) {
+          showToast(`Only ${product.stock} unit(s) available in stock.`);
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        posCart.push({
+          productId: product.id,
+          name: product.name,
+          dept: product.dept,
+          costPrice: Number(product.costPrice || 0),
+          sellPrice: Number(product.sellPrice || 0),
+          qty: 1
+        });
+      }
+      renderPosCart();
+    }
+
+    function updateCartQty(productId, delta) {
+      const idx = posCart.findIndex((i) => i.productId === productId);
+      if (idx === -1) return;
+      const product = appData.products.find((p) => p.id === productId);
+      const nextQty = posCart[idx].qty + delta;
+
+      if (nextQty <= 0) {
+        posCart.splice(idx, 1);
+      } else if (product && nextQty > product.stock) {
+        showToast(`Cannot exceed available stock (${product.stock}).`);
+        return;
+      } else {
+        posCart[idx].qty = nextQty;
+      }
+      renderPosCart();
+    }
+
+    function clearPosCart() {
+      posCart = [];
+      document.getElementById('posDiscountInput').value = '0';
+      document.getElementById('posTenderedInput').value = '';
+      renderPosCart();
+    }
+
+    function renderPosCart() {
+      const container = document.getElementById('posCartItems');
+      if (posCart.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Tap items on the left to build a customer order.</div>`;
+      } else {
+        container.innerHTML = posCart.map((item) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0 flex-1">
+              <p class="font-bold text-slate-800 truncate">${escapeHtml(item.name)}</p>
+              <p class="text-slate-500">${formatNaira(item.sellPrice)} each</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="updateCartQty('${item.productId}', -1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold hover:bg-slate-100">-</button>
+              <span class="w-6 text-center font-bold">${item.qty}</span>
+              <button type="button" onclick="updateCartQty('${item.productId}', 1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold hover:bg-slate-100">+</button>
+            </div>
+            <div class="text-right font-bold text-slate-900 w-20 shrink-0">
+              ${formatNaira(item.qty * item.sellPrice)}
+            </div>
+          </div>
+        `).join('');
+      }
+      recalculatePosTotals();
+    }
+
+    function recalculatePosTotals() {
+      const subtotal = posCart.reduce((acc, i) => acc + i.qty * i.sellPrice, 0);
+      const discount = Math.max(0, Number(document.getElementById('posDiscountInput')?.value || 0));
+      const total = Math.max(0, subtotal - discount);
+      const tendered = Math.max(0, Number(document.getElementById('posTenderedInput')?.value || 0));
+      const change = tendered > 0 ? Math.max(0, tendered - total) : 0;
+
+      document.getElementById('posSubtotalText').textContent = formatNaira(subtotal);
+      document.getElementById('posTotalText').textContent = formatNaira(total);
+      document.getElementById('posChangeText').textContent = formatNaira(change);
+      updateMobilePosFloatingBar();
+    }
+
+    function completePosSale() {
+      if (posCart.length === 0) {
+        showToast('Add at least one item to the cart before checking out.');
+        return;
+      }
+
+      const subtotal = posCart.reduce((acc, i) => acc + i.qty * i.sellPrice, 0);
+      const discount = Math.max(0, Number(document.getElementById('posDiscountInput')?.value || 0));
+      const total = Math.max(0, subtotal - discount);
+      const cogs = posCart.reduce((acc, i) => acc + i.qty * i.costPrice, 0);
+      const customer = (document.getElementById('posCustomerName')?.value || '').trim() || 'Walk-in Customer';
+      const paymentMethod = document.getElementById('posPaymentMethod')?.value || 'Cash';
+
+      // Deduct stock quantities
+      posCart.forEach((cartItem) => {
+        const prod = appData.products.find((p) => p.id === cartItem.productId);
+        if (prod) {
+          prod.stock = Math.max(0, Number(prod.stock) - cartItem.qty);
+        }
+      });
+
+      const invoiceId = 'INV-' + (9001 + appData.sales.length);
+      const saleRecord = {
+        id: invoiceId,
+        date: getTodayIso(),
+        timestamp: new Date().toISOString(),
+        customer,
+        paymentMethod,
+        subtotal,
+        discount,
+        total,
+        cogs,
+        items: posCart.map((i) => ({ ...i }))
+      };
+
+      appData.sales.push(saleRecord);
+      saveDatabase();
+      printThermalReceipt(saleRecord);
+
+      posCart = [];
+      document.getElementById('posCustomerName').value = '';
+      document.getElementById('posDiscountInput').value = '0';
+      document.getElementById('posTenderedInput').value = '';
+
+      renderPosCatalog();
+      renderPosCart();
+      showToast(`Sale ${invoiceId} completed (${formatNaira(total)})!`);
+    }
+
+    function printThermalReceipt(sale) {
+      const s = appData.settings || {};
+      const area = document.getElementById('receiptPrintArea');
+      if (!area) return;
+
+      area.innerHTML = `
+        <div class="text-center border-b border-dashed border-black pb-2 mb-2">
+          <p class="font-bold text-sm">${escapeHtml(s.storeName || 'CarePlus Pharmacy & Mini Mart')}</p>
+          <p>${escapeHtml(s.address || '')}</p>
+          <p>Tel: ${escapeHtml(s.phone || '')}</p>
+        </div>
+        <div class="mb-2">
+          <p>Receipt: ${escapeHtml(sale.id)}</p>
+          <p>Date: ${escapeHtml(sale.date)}</p>
+          <p>Customer: ${escapeHtml(sale.customer)}</p>
+          <p>Payment: ${escapeHtml(sale.paymentMethod)}</p>
+        </div>
+        <div class="border-t border-b border-dashed border-black py-1.5 space-y-1">
+          ${sale.items.map((i) => `
+            <div class="flex justify-between">
+              <span>${escapeHtml(i.name)} x${i.qty}</span>
+              <span>${formatNaira(i.qty * i.sellPrice)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="pt-2 space-y-1">
+          <div class="flex justify-between"><span>Subtotal:</span><span>${formatNaira(sale.subtotal)}</span></div>
+          <div class="flex justify-between"><span>Discount:</span><span>${formatNaira(sale.discount)}</span></div>
+          <div class="flex justify-between font-bold text-sm"><span>TOTAL:</span><span>${formatNaira(sale.total)}</span></div>
+        </div>
+        <p class="text-center mt-3">Thank you for your patronage!</p>
+      `;
+    }
+
+    // =========================================================================
+    // 6. PROCUREMENT & INVENTORY MODULE
+    // =========================================================================
+    function populateProcurementDropdown() {
+      const select = document.getElementById('procExistingSelect');
+      if (!select) return;
+      select.innerHTML = `<option value="">+ Register New Product SKU</option>` +
+        appData.products.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.dept)} • Stock: ${p.stock})</option>`).join('');
+    }
+
+    function populateProcurementFromExisting() {
+      const id = document.getElementById('procExistingSelect').value;
+      const prod = appData.products.find((p) => p.id === id);
+      if (!prod) {
+        document.getElementById('procName').value = '';
+        document.getElementById('procSku').value = '';
+        document.getElementById('procCategory').value = '';
+        document.getElementById('procCost').value = '';
+        document.getElementById('procPrice').value = '';
+        document.getElementById('procBatch').value = '';
+        document.getElementById('procExpiry').value = '';
+        return;
+      }
+      document.getElementById('procName').value = prod.name;
+      document.getElementById('procDept').value = prod.dept;
+      document.getElementById('procSku').value = prod.sku;
+      document.getElementById('procCategory').value = prod.category || '';
+      document.getElementById('procCost').value = prod.costPrice;
+      document.getElementById('procPrice').value = prod.sellPrice;
+      document.getElementById('procBatch').value = prod.batch || '';
+      document.getElementById('procExpiry').value = prod.expiry || '';
+    }
+
+    function handleProcurementSubmit(event) {
+      event.preventDefault();
+      const existingId = document.getElementById('procExistingSelect').value;
+      const name = document.getElementById('procName').value.trim();
+      const dept = document.getElementById('procDept').value;
+      const sku = document.getElementById('procSku').value.trim() || ('SKU-' + Math.floor(1000 + Math.random() * 9000));
+      const category = document.getElementById('procCategory').value.trim() || 'General';
+      const qty = Math.max(1, Number(document.getElementById('procQty').value || 1));
+      const costPrice = Math.max(0, Number(document.getElementById('procCost').value || 0));
+      const sellPrice = Math.max(0, Number(document.getElementById('procPrice').value || 0));
+      const batch = document.getElementById('procBatch').value.trim() || 'B-STD';
+      const expiry = document.getElementById('procExpiry').value || addDaysIso(365);
+      const supplier = document.getElementById('procSupplier').value.trim() || 'Direct Wholesale Supplier';
+
+      let targetProduct = appData.products.find((p) => p.id === existingId);
+      if (targetProduct) {
+        targetProduct.name = name;
+        targetProduct.dept = dept;
+        targetProduct.sku = sku;
+        targetProduct.category = category;
+        targetProduct.stock = Number(targetProduct.stock) + qty;
+        targetProduct.costPrice = costPrice;
+        targetProduct.sellPrice = sellPrice;
+        targetProduct.batch = batch;
+        targetProduct.expiry = expiry;
+      } else {
+        targetProduct = {
+          id: 'PRD-' + (1001 + appData.products.length + Math.floor(Math.random() * 90)),
+          sku,
+          name,
+          dept,
+          category,
+          stock: qty,
+          reorderLevel: 10,
+          costPrice,
+          sellPrice,
+          batch,
+          expiry
+        };
+        appData.products.push(targetProduct);
+      }
+
+      appData.procurements.push({
+        id: 'PO-' + (5001 + appData.procurements.length),
+        date: getTodayIso(),
+        supplier,
+        invoiceRef: supplier,
+        productId: targetProduct.id,
+        productName: targetProduct.name,
+        dept: targetProduct.dept,
+        qty,
+        unitCost: costPrice,
+        totalCost: qty * costPrice,
+        batch,
+        expiry
+      });
+
+      saveDatabase();
+      document.getElementById('procurementForm').reset();
+      populateProcurementDropdown();
+      renderInventoryTable();
+      showToast(`Procured +${qty} units of ${targetProduct.name}.`);
+    }
+
+    function renderInventoryTable() {
+      const q = (document.getElementById('invSearchInput')?.value || '').trim().toLowerCase();
+      const tbody = document.getElementById('inventoryTableBody');
+      const items = appData.products.filter((p) =>
+        !q || p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || p.dept.toLowerCase().includes(q)
+      );
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No inventory items match your filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items.map((p) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3.5 py-2.5">
+            <p class="font-bold text-slate-900">${escapeHtml(p.name)}</p>
+            <p class="text-[11px] font-mono text-slate-400">${escapeHtml(p.sku)} • Batch ${escapeHtml(p.batch || '-')}</p>
+          </td>
+          <td class="px-3.5 py-2.5">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${p.dept === 'Pharmacy' ? 'bg-teal-50 text-teal-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(p.dept)}</span>
+          </td>
+          <td class="px-3.5 py-2.5 font-bold ${p.stock <= p.reorderLevel ? 'text-rose-600' : 'text-slate-800'}">${p.stock}</td>
+          <td class="px-3.5 py-2.5 text-xs">
+            <p class="text-slate-500">Cost: ${formatNaira(p.costPrice)}</p>
+            <p class="font-bold text-teal-700">Sell: ${formatNaira(p.sellPrice)}</p>
+          </td>
+          <td class="px-3.5 py-2.5 text-xs text-slate-600">${escapeHtml(p.expiry || 'N/A')}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 7. MINI DISPENSARY SERVICE MODULE
+    // =========================================================================
+    function populateDispensaryDrugSelect() {
+      const sel = document.getElementById('dispDrugSelect');
+      if (!sel) return;
+      const pharmaDrugs = appData.products.filter((p) => p.dept === 'Pharmacy' && p.stock > 0);
+      sel.innerHTML = `<option value="">-- No medication dispensed --</option>` +
+        pharmaDrugs.map((d) => `<option value="${d.id}">${escapeHtml(d.name)} (${formatNaira(d.sellPrice)} • ${d.stock} left)</option>`).join('');
+    }
+
+    function handleDispensarySubmit(event) {
+      event.preventDefault();
+      const patientName = document.getElementById('dispPatientName').value.trim();
+      const ageSex = document.getElementById('dispAgeSex').value.trim() || 'N/A';
+      const bp = document.getElementById('dispBp').value.trim() || '-';
+      const temp = document.getElementById('dispTemp').value.trim() || '-';
+      const pulse = document.getElementById('dispPulse').value.trim() || '-';
+      const rdt = document.getElementById('dispRdt').value.trim() || '-';
+      const serviceType = document.getElementById('dispServiceType').value;
+      const serviceFee = Math.max(0, Number(document.getElementById('dispServiceFee').value || 0));
+      const notes = document.getElementById('dispNotes').value.trim();
+
+      const drugId = document.getElementById('dispDrugSelect').value;
+      const drugQty = Math.max(1, Number(document.getElementById('dispDrugQty').value || 1));
+      let dispensedProductName = '';
+      let dispensedDrugRevenue = 0;
+      let dispensedDrugCost = 0;
+
+      if (drugId) {
+        const drug = appData.products.find((p) => p.id === drugId);
+        if (!drug || drug.stock < drugQty) {
+          showToast('Insufficient pharmacy stock for selected medication.');
+          return;
+        }
+        drug.stock -= drugQty;
+        dispensedProductName = drug.name;
+        dispensedDrugRevenue = drugQty * Number(drug.sellPrice || 0);
+        dispensedDrugCost = drugQty * Number(drug.costPrice || 0);
+      }
+
+      const record = {
+        id: 'CLN-' + (3001 + appData.dispensaryRecords.length),
+        date: getTodayIso(),
+        timestamp: new Date().toISOString(),
+        patientName,
+        ageSex,
+        bp,
+        temp,
+        pulse,
+        rdt,
+        serviceType,
+        serviceFee,
+        dispensedProductId: drugId || '',
+        dispensedProductName,
+        dispensedQty: drugId ? drugQty : 0,
+        dispensedDrugRevenue,
+        dispensedDrugCost,
+        notes
+      };
+
+      appData.dispensaryRecords.push(record);
+      saveDatabase();
+      document.getElementById('dispensaryForm').reset();
+      document.getElementById('dispServiceFee').value = '1500';
+      populateDispensaryDrugSelect();
+      renderDispensaryRecords();
+      showToast(`Clinical encounter saved for ${patientName}.`);
+    }
+
+    function renderDispensaryRecords() {
+      const list = document.getElementById('dispensaryRecordsList');
+      const badge = document.getElementById('dispTotalBadge');
+      badge.textContent = `${appData.dispensaryRecords.length} Visits`;
+
+      if (appData.dispensaryRecords.length === 0) {
+        list.innerHTML = `<p class="p-6 text-center text-xs text-slate-400">No dispensary visits recorded yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = appData.dispensaryRecords.slice().reverse().map((rec) => {
+        const totalCharge = Number(rec.serviceFee || 0) + Number(rec.dispensedDrugRevenue || 0);
+        return `
+          <div class="p-4 space-y-2 text-xs hover:bg-slate-50">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-bold text-slate-900 text-sm">${escapeHtml(rec.patientName)} <span class="font-normal text-slate-500">(${escapeHtml(rec.ageSex)})</span></p>
+                <p class="text-indigo-700 font-semibold">${escapeHtml(rec.serviceType)} • ${escapeHtml(rec.date)}</p>
+              </div>
+              <span class="font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">${formatNaira(totalCharge)}</span>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px] text-slate-600">
+              <span class="px-2 py-0.5 rounded bg-slate-100">BP: <strong>${escapeHtml(rec.bp)}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-slate-100">Temp: <strong>${escapeHtml(rec.temp)}°C</strong></span>
+              <span class="px-2 py-0.5 rounded bg-slate-100">Pulse: <strong>${escapeHtml(rec.pulse)}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-slate-100">RDT: <strong>${escapeHtml(rec.rdt)}</strong></span>
+            </div>
+            ${rec.dispensedProductName ? `<p class="text-teal-700 font-medium">Rx Dispensed: ${escapeHtml(rec.dispensedProductName)} x${rec.dispensedQty} (${formatNaira(rec.dispensedDrugRevenue)})</p>` : ''}
+            ${rec.notes ? `<p class="text-slate-500 italic">"${escapeHtml(rec.notes)}"</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. DETAILED REPORTS ENGINE (5 ANALYTICAL REPORTS + CSV EXPORT)
+    // =========================================================================
+    function applyReportPreset() {
+      const preset = document.getElementById('reportPeriodPreset').value;
+      const startInput = document.getElementById('reportStartDate');
+      const endInput = document.getElementById('reportEndDate');
+      const today = getTodayIso();
+
+      if (preset === 'all') {
+        startInput.value = '';
+        endInput.value = '';
+      } else if (preset === 'today') {
+        startInput.value = today;
+        endInput.value = today;
+      } else if (preset === '7d') {
+        startInput.value = addDaysIso(-7);
+        endInput.value = today;
+      } else if (preset === '30d') {
+        startInput.value = addDaysIso(-30);
+        endInput.value = today;
+      } else if (preset === 'month') {
+        startInput.value = today.slice(0, 8) + '01';
+        endInput.value = today;
+      }
+      renderDetailedReports();
+    }
+
+    function isWithinReportDateRange(dateStr) {
+      const start = document.getElementById('reportStartDate')?.value || '';
+      const end = document.getElementById('reportEndDate')?.value || '';
+      if (start && dateStr < start) return false;
+      if (end && dateStr > end) return false;
+      return true;
+    }
+
+    function renderDetailedReports() {
+      const mod = document.getElementById('reportModuleSelect').value;
+      const dept = document.getElementById('reportDeptFilter').value;
+      const kpiGrid = document.getElementById('reportKpiGrid');
+      const body = document.getElementById('reportBodyContainer');
+
+      if (mod === 'sales') {
+        const filteredSales = appData.sales.filter((s) => isWithinReportDateRange(s.date));
+        const flattened = [];
+        filteredSales.forEach((s) => {
+          s.items.forEach((item) => {
+            if (dept === 'ALL' || item.dept === dept) {
+              flattened.push({
+                date: s.date,
+                invoice: s.id,
+                customer: s.customer,
+                payment: s.paymentMethod,
+                dept: item.dept,
+                product: item.name,
+                qty: item.qty,
+                revenue: item.qty * item.sellPrice,
+                profit: item.qty * (item.sellPrice - item.costPrice)
+              });
+            }
+          });
+        });
+
+        const totalRev = flattened.reduce((a, r) => a + r.revenue, 0);
+        const totalProfit = flattened.reduce((a, r) => a + r.profit, 0);
+        const totalUnits = flattened.reduce((a, r) => a + r.qty, 0);
+
+        kpiGrid.innerHTML = `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Filtered Sales Revenue</p><p class="text-xl font-bold text-teal-700 mt-1">${formatNaira(totalRev)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Estimated Gross Margin</p><p class="text-xl font-bold text-emerald-700 mt-1">${formatNaira(totalProfit)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Units Sold</p><p class="text-xl font-bold text-slate-900 mt-1">${totalUnits}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Line Transactions</p><p class="text-xl font-bold text-slate-900 mt-1">${flattened.length}</p></div>
+        `;
+
+        lastGeneratedReportHeaders = ['Date', 'Invoice', 'Customer', 'Payment', 'Department', 'Product', 'Qty', 'Revenue (NGN)', 'Gross Profit (NGN)'];
+        lastGeneratedReportRows = flattened.map((r) => [r.date, r.invoice, r.customer, r.payment, r.dept, r.product, r.qty, r.revenue, r.profit]);
+
+        body.innerHTML = `
+          <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">Itemized Sales & Margin Breakdown</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5">Date / Inv</th>
+                  <th class="px-4 py-2.5">Product</th>
+                  <th class="px-4 py-2.5">Dept</th>
+                  <th class="px-4 py-2.5">Payment</th>
+                  <th class="px-4 py-2.5">Qty</th>
+                  <th class="px-4 py-2.5">Revenue</th>
+                  <th class="px-4 py-2.5">Margin</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${flattened.length === 0 ? `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">No sales records match the active filter.</td></tr>` : flattened.map((r) => `
+                  <tr>
+                    <td class="px-4 py-2.5"><span class="font-semibold">${escapeHtml(r.invoice)}</span><br><span class="text-[11px] text-slate-400">${escapeHtml(r.date)}</span></td>
+                    <td class="px-4 py-2.5 font-medium text-slate-800">${escapeHtml(r.product)}</td>
+                    <td class="px-4 py-2.5">${escapeHtml(r.dept)}</td>
+                    <td class="px-4 py-2.5">${escapeHtml(r.payment)}</td>
+                    <td class="px-4 py-2.5 font-bold">${r.qty}</td>
+                    <td class="px-4 py-2.5 font-bold text-teal-700">${formatNaira(r.revenue)}</td>
+                    <td class="px-4 py-2.5 text-emerald-700 font-semibold">${formatNaira(r.profit)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (mod === 'procurement') {
+        const list = appData.procurements.filter((p) => isWithinReportDateRange(p.date) && (dept === 'ALL' || p.dept === dept));
+        const totalSpend = list.reduce((a, p) => a + Number(p.totalCost || 0), 0);
+        const totalUnits = list.reduce((a, p) => a + Number(p.qty || 0), 0);
+
+        kpiGrid.innerHTML = `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Total Procurement Spend</p><p class="text-xl font-bold text-slate-900 mt-1">${formatNaira(totalSpend)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Total Units Procured</p><p class="text-xl font-bold text-teal-700 mt-1">${totalUnits}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Purchase Deliveries</p><p class="text-xl font-bold text-slate-900 mt-1">${list.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Avg Cost / Delivery</p><p class="text-xl font-bold text-slate-900 mt-1">${formatNaira(list.length ? totalSpend / list.length : 0)}</p></div>
+        `;
+
+        lastGeneratedReportHeaders = ['Date', 'PO ID', 'Supplier', 'Product', 'Department', 'Qty', 'Unit Cost (NGN)', 'Total Cost (NGN)', 'Batch', 'Expiry'];
+        lastGeneratedReportRows = list.map((p) => [p.date, p.id, p.supplier, p.productName, p.dept, p.qty, p.unitCost, p.totalCost, p.batch, p.expiry]);
+
+        body.innerHTML = `
+          <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">Supplier Procurement & Restock Log</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5">Date / PO</th>
+                  <th class="px-4 py-2.5">Supplier</th>
+                  <th class="px-4 py-2.5">Product</th>
+                  <th class="px-4 py-2.5">Qty</th>
+                  <th class="px-4 py-2.5">Unit Cost</th>
+                  <th class="px-4 py-2.5">Total Spend</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${list.length === 0 ? `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No procurement records match filter.</td></tr>` : list.map((p) => `
+                  <tr>
+                    <td class="px-4 py-2.5"><span class="font-semibold">${escapeHtml(p.id)}</span><br><span class="text-[11px] text-slate-400">${escapeHtml(p.date)}</span></td>
+                    <td class="px-4 py-2.5">${escapeHtml(p.supplier)}</td>
+                    <td class="px-4 py-2.5 font-medium">${escapeHtml(p.productName)}</td>
+                    <td class="px-4 py-2.5 font-bold">${p.qty}</td>
+                    <td class="px-4 py-2.5">${formatNaira(p.unitCost)}</td>
+                    <td class="px-4 py-2.5 font-bold text-slate-900">${formatNaira(p.totalCost)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (mod === 'inventory') {
+        const items = appData.products.filter((p) => dept === 'ALL' || p.dept === dept);
+        const wholesaleVal = items.reduce((a, p) => a + p.stock * p.costPrice, 0);
+        const retailVal = items.reduce((a, p) => a + p.stock * p.sellPrice, 0);
+        const projectedProfit = retailVal - wholesaleVal;
+
+        kpiGrid.innerHTML = `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Stock Cost Valuation</p><p class="text-xl font-bold text-slate-900 mt-1">${formatNaira(wholesaleVal)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Expected Retail Value</p><p class="text-xl font-bold text-teal-700 mt-1">${formatNaira(retailVal)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Projected Stock Margin</p><p class="text-xl font-bold text-emerald-700 mt-1">${formatNaira(projectedProfit)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Active SKUs</p><p class="text-xl font-bold text-slate-900 mt-1">${items.length}</p></div>
+        `;
+
+        lastGeneratedReportHeaders = ['SKU', 'Product', 'Department', 'Stock Qty', 'Cost Value (NGN)', 'Retail Value (NGN)', 'Batch', 'Expiry'];
+        lastGeneratedReportRows = items.map((p) => [p.sku, p.name, p.dept, p.stock, p.stock * p.costPrice, p.stock * p.sellPrice, p.batch, p.expiry]);
+
+        body.innerHTML = `
+          <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">Inventory Valuation & Shelf-Life Risk Matrix</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5">Product / SKU</th>
+                  <th class="px-4 py-2.5">Dept</th>
+                  <th class="px-4 py-2.5">On Hand</th>
+                  <th class="px-4 py-2.5">Cost Valuation</th>
+                  <th class="px-4 py-2.5">Retail Valuation</th>
+                  <th class="px-4 py-2.5">Expiry</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${items.map((p) => `
+                  <tr>
+                    <td class="px-4 py-2.5 font-semibold">${escapeHtml(p.name)} <span class="text-[11px] font-mono text-slate-400">(${escapeHtml(p.sku)})</span></td>
+                    <td class="px-4 py-2.5">${escapeHtml(p.dept)}</td>
+                    <td class="px-4 py-2.5 font-bold">${p.stock}</td>
+                    <td class="px-4 py-2.5">${formatNaira(p.stock * p.costPrice)}</td>
+                    <td class="px-4 py-2.5 font-bold text-teal-700">${formatNaira(p.stock * p.sellPrice)}</td>
+                    <td class="px-4 py-2.5">${escapeHtml(p.expiry || 'N/A')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (mod === 'dispensary') {
+        const visits = appData.dispensaryRecords.filter((c) => isWithinReportDateRange(c.date));
+        const feeTotal = visits.reduce((a, c) => a + Number(c.serviceFee || 0), 0);
+        const rxTotal = visits.reduce((a, c) => a + Number(c.dispensedDrugRevenue || 0), 0);
+
+        kpiGrid.innerHTML = `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Clinical Consultations</p><p class="text-xl font-bold text-indigo-700 mt-1">${visits.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Service Fees Collected</p><p class="text-xl font-bold text-slate-900 mt-1">${formatNaira(feeTotal)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Clinic Rx Dispensed</p><p class="text-xl font-bold text-teal-700 mt-1">${formatNaira(rxTotal)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Combined Clinic Revenue</p><p class="text-xl font-bold text-emerald-700 mt-1">${formatNaira(feeTotal + rxTotal)}</p></div>
+        `;
+
+        lastGeneratedReportHeaders = ['Date', 'Visit ID', 'Patient', 'Age/Sex', 'Service Type', 'BP', 'Temp', 'RDT', 'Service Fee', 'Dispensed Rx', 'Rx Revenue'];
+        lastGeneratedReportRows = visits.map((v) => [v.date, v.id, v.patientName, v.ageSex, v.serviceType, v.bp, v.temp, v.rdt, v.serviceFee, v.dispensedProductName || 'None', v.dispensedDrugRevenue || 0]);
+
+        body.innerHTML = `
+          <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">Mini Dispensary Clinical Encounter Log</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5">Date / ID</th>
+                  <th class="px-4 py-2.5">Patient</th>
+                  <th class="px-4 py-2.5">Service</th>
+                  <th class="px-4 py-2.5">Vitals / RDT</th>
+                  <th class="px-4 py-2.5">Service Fee</th>
+                  <th class="px-4 py-2.5">Rx Dispensed</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${visits.length === 0 ? `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No dispensary encounters in selected date range.</td></tr>` : visits.map((v) => `
+                  <tr>
+                    <td class="px-4 py-2.5"><span class="font-semibold">${escapeHtml(v.id)}</span><br><span class="text-[11px] text-slate-400">${escapeHtml(v.date)}</span></td>
+                    <td class="px-4 py-2.5 font-semibold">${escapeHtml(v.patientName)} (${escapeHtml(v.ageSex)})</td>
+                    <td class="px-4 py-2.5">${escapeHtml(v.serviceType)}</td>
+                    <td class="px-4 py-2.5 text-xs">BP ${escapeHtml(v.bp)} • ${escapeHtml(v.temp)}°C • ${escapeHtml(v.rdt)}</td>
+                    <td class="px-4 py-2.5 font-bold">${formatNaira(v.serviceFee)}</td>
+                    <td class="px-4 py-2.5 text-teal-700">${escapeHtml(v.dispensedProductName || '-')} (${formatNaira(v.dispensedDrugRevenue || 0)})</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        // Profitability & Cashflow Summary
+        const sales = appData.sales.filter((s) => isWithinReportDateRange(s.date));
+        const visits = appData.dispensaryRecords.filter((c) => isWithinReportDateRange(c.date));
+        const procs = appData.procurements.filter((p) => isWithinReportDateRange(p.date));
+
+        const posRevenue = sales.reduce((a, s) => a + Number(s.total || 0), 0);
+        const posCogs = sales.reduce((a, s) => a + Number(s.cogs || 0), 0);
+        const clinicFeeRev = visits.reduce((a, c) => a + Number(c.serviceFee || 0), 0);
+        const clinicDrugRev = visits.reduce((a, c) => a + Number(c.dispensedDrugRevenue || 0), 0);
+        const clinicDrugCogs = visits.reduce((a, c) => a + Number(c.dispensedDrugCost || 0), 0);
+        const procurementOutflow = procs.reduce((a, p) => a + Number(p.totalCost || 0), 0);
+
+        const grossRevenue = posRevenue + clinicFeeRev + clinicDrugRev;
+        const totalCogs = posCogs + clinicDrugCogs;
+        const grossProfit = grossRevenue - totalCogs;
+        const netOperatingCashflow = grossRevenue - procurementOutflow;
+
+        kpiGrid.innerHTML = `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Total Gross Revenue</p><p class="text-xl font-bold text-teal-700 mt-1">${formatNaira(grossRevenue)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Cost of Goods Sold (COGS)</p><p class="text-xl font-bold text-slate-800 mt-1">${formatNaira(totalCogs)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Gross Trading Profit</p><p class="text-xl font-bold text-emerald-700 mt-1">${formatNaira(grossProfit)}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Net Cashflow (After Restock)</p><p class="text-xl font-bold ${netOperatingCashflow >= 0 ? 'text-emerald-700' : 'text-rose-600'} mt-1">${formatNaira(netOperatingCashflow)}</p></div>
+        `;
+
+        const summaryRows = [
+          ['POS Pharmacy & Mini Mart Sales Revenue', posRevenue],
+          ['Mini Dispensary Consultation & Service Fees', clinicFeeRev],
+          ['Mini Dispensary Medication Dispensed Revenue', clinicDrugRev],
+          ['Total Gross Inflow', grossRevenue],
+          ['Less: Cost of Goods Sold (COGS)', -totalCogs],
+          ['Gross Operating Profit', grossProfit],
+          ['Procurement Cash Outflow (Supplier Restocks)', -procurementOutflow],
+          ['Net Cash Position (Period)', netOperatingCashflow]
+        ];
+
+        lastGeneratedReportHeaders = ['Financial Line Item', 'Amount (NGN)'];
+        lastGeneratedReportRows = summaryRows;
+
+        body.innerHTML = `
+          <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">Consolidated Income & Cashflow Reconciliation</div>
+          <div class="divide-y divide-slate-100 text-xs sm:text-sm">
+            ${summaryRows.map(([label, val], idx) => `
+              <div class="px-4 py-3 flex items-center justify-between ${idx === 3 || idx === 5 || idx === 7 ? 'bg-slate-50 font-bold' : ''}">
+                <span>${escapeHtml(label)}</span>
+                <span class="${val < 0 ? 'text-rose-600' : 'text-slate-900'}">${formatNaira(val)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function exportActiveReportCsv() {
+      if (!lastGeneratedReportHeaders.length) {
+        showToast('No report rows available to export.');
+        return;
+      }
+      const csvLines = [
+        lastGeneratedReportHeaders.join(','),
+        ...lastGeneratedReportRows.map((row) =>
+          row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+        )
+      ];
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pharmamart-report-${getTodayIso()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV report exported.');
+    }
+
+    // =========================================================================
+    // 9. SETTINGS & JSON BACKUP / RESTORE
+    // =========================================================================
+    function loadSettingsIntoForm() {
+      const s = appData.settings || {};
+      document.getElementById('setStoreName').value = s.storeName || '';
+      document.getElementById('setStoreTagline').value = s.tagline || '';
+      document.getElementById('setStorePhone').value = s.phone || '';
+      document.getElementById('setStoreAddress').value = s.address || '';
+    }
+
+    function saveStoreSettings(event) {
+      event.preventDefault();
+      appData.settings = {
+        storeName: document.getElementById('setStoreName').value.trim(),
+        tagline: document.getElementById('setStoreTagline').value.trim(),
+        phone: document.getElementById('setStorePhone').value.trim(),
+        address: document.getElementById('setStoreAddress').value.trim()
+      };
+      saveDatabase();
+      applyHeaderSettings();
+      showToast('Store settings saved.');
+    }
+
+    function exportFullBackupJson() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `careplus-offline-backup-${getTodayIso()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full offline JSON backup downloaded.');
+    }
+
+    function importFullBackupJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.products)) {
+            throw new Error('Invalid backup structure');
+          }
+          appData = parsed;
+          saveDatabase();
+          refreshActiveView();
+          showToast('Backup restored successfully!');
+        } catch (err) {
+          showToast('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoData() {
+      appData = buildInitialSeedData();
+      saveDatabase();
+      posCart = [];
+      refreshActiveView();
+      showToast('Demo dataset restored.');
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+      updateLicenseUI();
+      switchTab('dashboard');
+    });
+  </script>
+</body>
+</html>
